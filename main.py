@@ -1,7 +1,7 @@
 from pathlib import Path
 
-import src.img_tools as img_tools
-import src.config as config
+import img_tools
+import config
 
 source_dir = Path(config.get_photos_path())
 

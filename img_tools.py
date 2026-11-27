@@ -1,34 +1,45 @@
 from pathlib import Path
 from PIL import Image, ImageFilter, ImageOps
 
+import config
+
 def create_print_images(source_dir: Path):
     save_dir = str(source_dir) + "\\Для печати\\"
     Path(save_dir).mkdir(parents=True, exist_ok=True)
-
-    print(f"Папка с фотографиями - {source_dir}")
-    print(f"Отредактированные фото будут сохранены в папку {save_dir}")
     
     for image_path in get_images_paths(source_dir):
         create_print_image(image_path, save_dir)
 
+    print(f"Папка с исходными фотографиями - {source_dir}")
+    print(f"Отредактированные фото были сохранены в папку {save_dir}")
+    
+
 
 def create_print_image(image_path, save_dir: Path):
-    print(f"\nРедактирую фото - {image_path.name}")
+    print(f"Редактирую фото - {image_path.name}")
+
+    new_image_path = save_dir + image_path.name
+
+    if new_image_path.endswith('.jpg') is False:
+        new_image_path += ".jpg"
+
     img = open_image(image_path)
     
     background = create_blur_background(img)
 
     if background is not None:
         paste_img_on_blurred_background(img=img, background=background)
-
-    new_image_path = save_dir + image_path.name
-
-    if background is not None:
-        background.save(new_image_path)
+        img_to_save = background
     else:
-        img.save(new_image_path)
+        img_to_save = img
 
-    print(f"Фото сохранено по пути {new_image_path}")
+    if config.get_change_resolution_to_10x15() is True:
+        target_size = get_target_size(img_to_save)
+        img_to_save.thumbnail(target_size, Image.ANTIALIAS)
+
+    img_to_save.save(new_image_path, format="JPEG")
+
+    print(f"Фото сохранено по пути {new_image_path}\n")
 
 def paste_img_on_blurred_background(img, background):
     img_w, img_h = img.size
@@ -36,10 +47,6 @@ def paste_img_on_blurred_background(img, background):
     
     offset = ((bg_w - img_w) // 2, (bg_h - img_h) // 2)
     background.paste(img, offset)
-
-def open_image(image_path):
-    img = Image.open(image_path)
-    return ImageOps.exif_transpose(img)
 
 def create_blur_background(img: Image):
     size_10_by_15 = get_10_by_15_size(img)
@@ -68,6 +75,9 @@ def get_10_by_15_size(img: Image):
 
     return int(new_width), int(new_height)
 
+def open_image(image_path):
+    img = Image.open(image_path)
+    return ImageOps.exif_transpose(img)
 
 def get_images_paths(source_dir: Path):
     allowed_extensions = Image.registered_extensions()
@@ -77,3 +87,11 @@ def get_images_paths(source_dir: Path):
         files.extend(source_dir.glob('*' + extension))
 
     return files
+
+def get_target_size(img):
+    img_w, img_h = img.size
+
+    if img_w > img_h:
+        return (1818, 1228)
+    else:
+        return (1228, 1818)
