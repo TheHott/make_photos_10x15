@@ -4,11 +4,11 @@ config_filename = 'config.ini'
 
 parser = ConfigParser()
 
-def get_change_resolution_to_10x15():
+def is_change_resolution_to_10x15():
     param_value = get_param(section='options', var_name='change_resolution_to_10x15')
     return param_value == 'True' or param_value == 'true'
 
-def get_photos_path():
+def get_default_photos_path():
     return get_param(section='path', var_name='photo_directory')
 
 def get_param(filename=config_filename, section=None, var_name=None):

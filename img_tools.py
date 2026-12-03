@@ -4,14 +4,26 @@ from PIL import Image, ImageFilter, ImageOps
 import config
 
 def create_print_images(source_dir: Path):
-    save_dir = str(source_dir) + "\\Для печати\\"
-    Path(save_dir).mkdir(parents=True, exist_ok=True)
-    
-    for image_path in get_images_paths(source_dir):
-        create_print_image(image_path, save_dir)
+    try:
+        images_paths = get_images_paths(source_dir)
 
-    print(f"Папка с исходными фотографиями - {source_dir}")
-    print(f"Отредактированные фото были сохранены в папку {save_dir}")
+        if len(images_paths) == 0:
+            print("В папке нет фотографий, ничего не делаю")
+            return
+        
+        save_dir = str(source_dir) + "\\Для печати\\"
+        Path(save_dir).mkdir(parents=True, exist_ok=True)
+
+        for image_path in images_paths:
+            create_print_image(image_path, save_dir)
+
+        print(f"Папка с исходными фотографиями - {source_dir}")
+        print(f"Отредактированные фото были сохранены в папку {save_dir}")
+    except Exception as e:
+        print(f"Произошла ошибка при печати. {e}")
+    finally:
+        input("----------------------------------------------\n" \
+        "Нажмите Enter, чтобы закрыть программу")
     
 
 
@@ -25,17 +37,17 @@ def create_print_image(image_path, save_dir: Path):
 
     img = open_image(image_path)
     
-    background = create_blur_background(img)
+    blurred_background = create_blur_background(img)
 
-    if background is not None:
-        paste_img_on_blurred_background(img=img, background=background)
-        img_to_save = background
+    if blurred_background is not None:
+        paste_img_on_blurred_background(img=img, background=blurred_background)
+        img_to_save = blurred_background
     else:
         img_to_save = img
 
-    if config.get_change_resolution_to_10x15() is True:
+    if config.is_change_resolution_to_10x15() is True:
         target_size = get_target_size(img_to_save)
-        img_to_save.thumbnail(target_size, Image.ANTIALIAS)
+        img_to_save.thumbnail(target_size, Image.ANTIALIAS) # using thumbnail so img keeps the aspect ratio & doesn't go beyond it's original size
 
     img_to_save.save(new_image_path, format="JPEG")
 
@@ -45,13 +57,13 @@ def paste_img_on_blurred_background(img, background):
     img_w, img_h = img.size
     bg_w, bg_h = background.size
     
-    offset = ((bg_w - img_w) // 2, (bg_h - img_h) // 2)
+    offset = ((bg_w - img_w) // 2, (bg_h - img_h) // 2) # offset places original img directly in the center of a blurred one
     background.paste(img, offset)
 
 def create_blur_background(img: Image):
     size_10_by_15 = get_10_by_15_size(img)
     if size_10_by_15 == img.size:
-        print(f"Не нужно редактировать - фото и так 10x15")
+        print(f"Не пришлось редактировать - фото и так 10x15")
         return None
     
     blur = img.filter(ImageFilter.GaussianBlur(67))
